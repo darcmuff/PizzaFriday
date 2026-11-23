@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pizzafriday-v2';
+const CACHE_NAME = 'pizzafriday-v3';
 const ASSETS = [
   '/PizzaFriday/',
   '/PizzaFriday/index.html',
