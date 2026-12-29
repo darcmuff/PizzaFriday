@@ -639,6 +639,44 @@ body.dark .m-timer-pill.nudge{animation:timer-nudge-dark 1.5s ease-in-out infini
   window.PrefsPlugin = (window.Capacitor && window.Capacitor.registerPlugin)
     ? window.Capacitor.registerPlugin('Preferences')
     : null;
+
+/* ===== IN-APP REVIEW (Google Play) =====
+   Counts finished bakes. From the 2nd finished bake, asks Google Play to show its
+   review sheet, then at most once every 90 days. Native Android app only.
+   Counters live in Capacitor Preferences (survives WebView storage purges);
+   localStorage is used only if Preferences is unavailable. Never throws. */
+window.InAppReviewPlugin = (window.Capacitor && window.Capacitor.registerPlugin)
+  ? window.Capacitor.registerPlugin('InAppReview')
+  : null;
+const REVIEW_MIN_BAKES=2;
+const REVIEW_INTERVAL_MS=90*24*60*60*1000;
+async function reviewStoreGet(key){
+  if(window.PrefsPlugin){
+    try{ const r=await window.PrefsPlugin.get({key:key}); if(r&&r.value!=null) return r.value; }catch(e){}
+    return null;
+  }
+  try{ return localStorage.getItem(key); }catch(e){ return null; }
+}
+async function reviewStoreSet(key,value){
+  if(window.PrefsPlugin){
+    try{ await window.PrefsPlugin.set({key:key,value:String(value)}); return; }catch(e){}
+    return;
+  }
+  try{ localStorage.setItem(key,String(value)); }catch(e){}
+}
+async function recordCompletedBake(){
+  try{
+    if(!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())) return;
+    const count=(parseInt(await reviewStoreGet('completedBakesCount'),10)||0)+1;
+    await reviewStoreSet('completedBakesCount',count);
+    if(count<REVIEW_MIN_BAKES) return;
+    const last=parseInt(await reviewStoreGet('lastReviewPromptAt'),10)||0;
+    if(last&&Date.now()-last<REVIEW_INTERVAL_MS) return;
+    if(!window.InAppReviewPlugin) return;
+    await reviewStoreSet('lastReviewPromptAt',Date.now());
+    try{ await window.InAppReviewPlugin.requestReview(); }catch(e){}
+  }catch(e){}
+}
   if(window.TimerPlugin) document.body.classList.add('native');
 </script>
 </head>
@@ -1846,6 +1884,8 @@ function completeStep(){
   if(!bakeStarted) return;
   if(S.step!==activeStep) return;
   if(activeStep>=steps.length-1){
+    /* Final step "Finish Bake" pressed: the bake is finished */
+    setTimeout(function(){ recordCompletedBake(); },1500);
     resetBakeState();
     return;
   }

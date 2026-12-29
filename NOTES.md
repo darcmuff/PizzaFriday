@@ -37,3 +37,7 @@ Nothing in source marks an open task. Do not invent a roadmap. The share card is
 ## Working agreement
 
 Land work on `dev`. Do not merge `main` until Marc explicitly approves. No secrets or customer details in this file.
+
+## In-app review (29 Dec 2026)
+
+Google Play in-app review added on dev and in the Android project ~/Projects/pizza-capacitor. The helper recordCompletedBake() counts finished bakes in Capacitor Preferences and asks for a review from the 2nd finished bake, then at most once every 90 days. It only runs in the native Android app. Trigger: completeStep(), when "Finish Bake" is pressed on the final step, 1.5 seconds later. Android version bumped to versionCode 36, versionName 2.4 (not built for release). The Android project is not a git repo. Pushing dev to main is still pending Marc's approval, and the dough maths change cfe83b7 ("Derive every ingredient from one 2% total dough weight") should be flagged before that happens.
